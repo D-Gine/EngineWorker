@@ -1,13 +1,14 @@
 package utilities
 
 import (
+	"EngineWorker/src/engine"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"reflect"
 
-	"go.starlark.net/starlark"
 	starlarkjson "go.starlark.net/lib/json"
+	"go.starlark.net/starlark"
 )
 
 func GoToStarlark(v any) (starlark.Value, error) {
@@ -89,6 +90,13 @@ func GoToStarlark(v any) (starlark.Value, error) {
 		}
 		starlarkVal, err := starlark.Call(thread, decodeFn, starlark.Tuple{starlark.String(jsonString)}, nil)
 		return starlarkVal, err
+	case engine.Component:
+		return GoToStarlark(x.Value)
+	case *engine.Component:
+		if x == nil {
+			return starlark.None, nil
+		}
+		return GoToStarlark(x.Value)
 
 	}
 

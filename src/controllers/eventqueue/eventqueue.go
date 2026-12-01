@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"uuid"
 
 	ece "github.com/D-Gine/ECE"
 	"github.com/gin-gonic/gin"
@@ -41,15 +42,37 @@ func Subscribe(c *gin.Context) {
 	}
 
 	callback := func(r *ece.Registry, event ece.Event) any {
-		utilities.Load_scripts(r, event, subscriber.Script)
+		utilities.Load_scripts(r, eng.Entities(), event, subscriber.Script)
 		return nil
 	}
 
 	eng.Do(func(r *ece.Registry) {
-		r.SubscribeToEventByName(subscriber.Event, callback, subscriber.Priority)
+		id := r.SubscribeToEventByName(subscriber.Event, callback, subscriber.Priority)
+		c.JSON(http.StatusCreated, gin.H{"subscriber": id.String()})
 	})
+}
 
-	c.JSON(http.StatusCreated, gin.H{"event": subscriber.Event, "script": subscriber.Script, "priority": subscriber.Priority})
+func Unsubscribe(c *gin.Context) {
+	eng := c.MustGet("engine").(*engine.Engine)
+	subscriberId := c.DefaultQuery("id", "")
+	if subscriberId == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing subscriber ID"})
+		return
+	}
+
+	eng.Do(func(r *ece.Registry) {
+		uuid, err := uuid.Parse(subscriberId)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid subscriber ID"})
+			return
+		}
+		ok := r.Unsubscribe(uuid)
+		if ok != 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Subscriber not found"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"unsubscribed": subscriberId})
+	})
 }
 
 func Process(c *gin.Context) {
