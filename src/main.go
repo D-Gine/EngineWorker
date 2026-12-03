@@ -39,6 +39,7 @@ func main() {
 	rooms := router.Group("/room")
 	{
 		rooms.POST("/retreive_data", room.RetreiveData)
+		rooms.POST("/save_data", room.SaveData)
 	}
 
 	events := router.Group("/events")
