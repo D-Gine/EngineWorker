@@ -3,6 +3,7 @@ package room
 import (
 	"EngineWorker/src/database"
 	"EngineWorker/src/debug"
+	"EngineWorker/src/engine"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -13,12 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type Component struct {
-	Id      string `json:"id"`
-	Name    string `json:"name"`
-	Type_id string `json:"type_id"`
-	Value   any    `json:"value"`
-}
+type Component = engine.Component
 
 type Entity struct {
 	Id          string      `json:"id"`
@@ -92,34 +88,36 @@ func retreive_entities(rows *sql.Rows) (entities []Entity, err error) {
 	return entities, nil
 }
 
-func create_new_registry(entities []Entity) (*ece.Registry, error) {
-	reg := ece.NewRegistry()
+func add_component_for_entity(reg *ece.Registry, entityID int, entity Entity, comp Component) error {
+	sa := reg.RegisterComponentByName[engine.Component](comp.Type_id)
+	if err := sa.Remove(entityID); err != nil {
+		return err
+	}
+	if err := reg.AddComponentByName(entityID, comp.Type_id, comp); err != nil {
+		debug.ErrorMessage(fmt.Sprintf("could not add component '%s' to entity '%s'(number %d). %s", comp.Id, entity.Id, entityID, err.Error()))
+		return err
+	}
+	debug.Message(fmt.Sprintf("Added component %s(%s) to %s(%d - %s)", comp.Name, comp.Type_id, entity.Name, entityID, entity.Id))
+	return nil
+}
 
-	for idx, e := range entities {
+func populate_registry(reg *ece.Registry, entityIndex *engine.EntityIndex, entities []Entity) error {
+	for _, e := range entities {
+		entityID := entityIndex.GetOrCreate(e.Id)
 		for _, sc := range e.Sc {
-			reg.RegisterComponentByName[any](sc.Type_id)
-			err := reg.AddComponentByName[any](idx, sc.Type_id, sc.Value)
-			if err != nil {
-				debug.ErrorMessage(fmt.Sprintf("could not add component '%s' to entity '%s'(number %d). %s", sc.Id, e.Id, idx, err.Error()))
-				return nil, err
-			} else {
-				debug.Message(fmt.Sprintf("Added component %s(%s) to %s(%d - %s)", sc.Name, sc.Type_id, e.Name, idx, e.Id))
+			if err := add_component_for_entity(reg, entityID, e, sc); err != nil {
+				return err
 			}
 		}
 		for _, dc := range e.Dc {
-			reg.RegisterComponentByName[any](dc.Type_id)
-			err := reg.AddComponentByName(idx, dc.Type_id, dc.Value)
-			if err != nil {
-				debug.ErrorMessage(fmt.Sprintf("could not add component '%s' to entity '%s'(number %d). %s", dc.Id, e.Id, idx, err.Error()))
-				return nil, err
-			} else {
-				debug.Message(fmt.Sprintf("Added component %s(%s) to %s(%d - %s)", dc.Name, dc.Type_id, e.Name, idx, e.Id))
+			if err := add_component_for_entity(reg, entityID, e, dc); err != nil {
+				return err
 			}
 		}
 	}
 	debug.Ok("done adding every components to registry")
 
-	return reg, nil
+	return nil
 }
 
 func RetreiveData(c *gin.Context) {
@@ -127,6 +125,7 @@ func RetreiveData(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "rooms id are either missing or does not exist"})
 		return
 	}
+	eng := c.MustGet("engine").(*engine.Engine)
 
 	debug.Message("Retreiving row entities from database...")
 	rows, err := retreive_entities_rows()
@@ -144,15 +143,16 @@ func RetreiveData(c *gin.Context) {
 	}
 	debug.Ok("entities info and components verified")
 
-	debug.Message("Creating the new registry")
-	new_reg, err := create_new_registry(entities)
+	debug.Message("Populating registry with retrieved entities")
+	err = engine.Ask(eng, func(r *ece.Registry) error {
+		return populate_registry(r, eng.Entities(), entities)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "inserting data into registry... " + err.Error()})
 		return
 	}
-	debug.Success("new registry created")
+	debug.Success("registry populated")
 
-	c.Set("registry", new_reg)
 	// TODO change return status ?
 	c.JSON(http.StatusAccepted, nil)
 }

@@ -45,6 +45,7 @@ func main() {
 	{
 		events.GET("/process", eventqueue.Process)
 		events.GET("/queue", eventqueue.GetEventQueue)
+		events.GET("/unsubscribe", eventqueue.Unsubscribe)
 
 		events.POST("/enqueue", eventqueue.Enqueue)
 		events.POST("/subscribe", eventqueue.Subscribe)
