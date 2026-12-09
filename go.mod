@@ -3,7 +3,7 @@ module EngineWorker
 go 1.27.1
 
 require (
-	github.com/D-Gine/ECE v1.0.5
+	github.com/D-Gine/ECE v1.0.6
 	github.com/gin-gonic/gin v1.12.0
 	github.com/lib/pq v1.12.3
 	go.starlark.net v0.0.0-20261021141710-4f4267fb140d
@@ -34,9 +34,9 @@ require (
 	github.com/ugorji/go/codec v1.3.1 // indirect
 	go.mongodb.org/mongo-driver/v2 v2.5.0 // indirect
 	golang.org/x/arch v0.22.0 // indirect
-	golang.org/x/crypto v0.57.0 // indirect
+	golang.org/x/crypto v0.58.0 // indirect
 	golang.org/x/net v0.60.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
-	golang.org/x/text v0.42.0 // indirect
+	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/text v0.43.0 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
 )

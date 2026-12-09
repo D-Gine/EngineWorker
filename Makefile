@@ -40,4 +40,4 @@ clean:
 fclean: clean
 	$(RM) $(BINARY_NAME)
 
-.PHONY: all build run re clean fclean dev-setup
+.PHONY: all build run re clean fclean dev-setup tests

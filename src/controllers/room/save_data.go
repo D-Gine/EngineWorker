@@ -47,13 +47,13 @@ func updateEntityComponentsToDb(cmpts map[string]Component) {
 		if err != nil {
 			debug.Error(err)
 		}
-		debug.Ok(fmt.Sprintf("updated %s(%s) component", cmpt.Name, cmpt.Id))
+		debug.Ok(fmt.Sprintf("\tupdated %s(%s) component", cmpt.Name, cmpt.Id))
 	}
 }
 
 func saveRegistryToDb(r *ece.Registry) {
 	debug.Message("Updating database entities")
-	for e := range r.GetMaxEntity() {
+	for e := range r.GetMaxEntity() + 1 {
 		debug.Message(fmt.Sprintf("Updating entity '%d' to database...", e))
 		cmpts := getEntityComponents(r, e)
 		updateEntityComponentsToDb(cmpts)
